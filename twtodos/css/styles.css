@@ -101,6 +101,39 @@ body {
   border-bottom: 0;
 }
 
+.task-row.dragging {
+  opacity: .45;
+}
+
+.task-row.drop-target {
+  border-radius: 10px;
+  background: var(--accent-soft);
+}
+
+.drag-handle {
+  width: 30px;
+  height: 36px;
+  flex: 0 0 auto;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #9aa1af;
+  cursor: grab;
+  font-size: 1.15rem;
+  line-height: 1;
+}
+
+.drag-handle:hover,
+.drag-handle:focus-visible {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.drag-handle:active {
+  cursor: grabbing;
+}
+
 .task-check {
   width: 20px;
   height: 20px;

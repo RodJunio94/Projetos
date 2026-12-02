@@ -5,6 +5,7 @@ Aplicação de lista de tarefas feita com HTML, CSS e JavaScript nativos. Usa Bo
 ## Funcionalidades
 
 - Adicionar e excluir tarefas.
+- Reordenar tarefas arrastando a alça ou usando as setas do teclado com foco nela.
 - Marcar tarefas como concluídas ou pendentes.
 - Filtrar todas, pendentes ou concluídas.
 - Remover todas as tarefas concluídas.
@@ -43,6 +44,7 @@ twtodos/
 - `index.html` contém apenas a estrutura e as referências aos recursos.
 - `css/styles.css` mantém os estilos do produto separados dos estilos do Bootstrap.
 - `js/app.js` controla estado da interface, eventos e renderização do DOM.
+- A reordenação pode ser feita arrastando a alça de cada tarefa ou focando-a e usando as setas para cima/baixo.
 - `js/storage.js` isola a persistência e valida os dados antes de usá-los; expõe o serviço em `window.TwTodos.storage` para permitir carregamento sem módulos ES.
 - Não há etapa de build nem dependências locais: Bootstrap é carregado pelo CDN jsDelivr.
 - As tarefas são armazenadas na chave `twtodos.tasks` do `localStorage`. Elas não são sincronizadas entre dispositivos ou navegadores.

@@ -5,11 +5,13 @@ const input = document.querySelector("#task-input");
 const list = document.querySelector("#task-list");
 const count = document.querySelector("#task-count");
 const storageNotice = document.querySelector("#storage-notice");
+const reorderStatus = document.querySelector("#reorder-status");
 const clearCompletedButton = document.querySelector("#clear-completed");
 const filterButtons = document.querySelectorAll("[data-filter]");
 
 let activeFilter = "all";
 let storageAvailable = true;
+let draggedTaskId = null;
 let tasks = [];
 
 try {
@@ -39,9 +41,116 @@ function persistTasks() {
   }
 }
 
+function getVisibleTasks() {
+  return tasks.filter((task) => {
+    if (activeFilter === "active") return !task.completed;
+    if (activeFilter === "completed") return task.completed;
+    return true;
+  });
+}
+
+function reorderTask(sourceId, targetId, position, restoreFocus = false) {
+  const sourceIndex = tasks.findIndex((task) => task.id === sourceId);
+  const targetIndex = tasks.findIndex((task) => task.id === targetId);
+
+  if (sourceIndex < 0 || targetIndex < 0 || sourceId === targetId) {
+    return;
+  }
+
+  if (
+    (position === "before" && sourceIndex + 1 === targetIndex) ||
+    (position === "after" && targetIndex + 1 === sourceIndex)
+  ) {
+    return;
+  }
+
+  const [movedTask] = tasks.splice(sourceIndex, 1);
+  const adjustedTargetIndex = tasks.findIndex((task) => task.id === targetId);
+  const insertIndex = adjustedTargetIndex + (position === "after" ? 1 : 0);
+  tasks.splice(insertIndex, 0, movedTask);
+
+  persistTasks();
+  render();
+
+  const visiblePosition = getVisibleTasks().findIndex((task) => task.id === sourceId) + 1;
+  reorderStatus.textContent = `"${movedTask.title}" movida para a posição ${visiblePosition}.`;
+
+  if (restoreFocus) {
+    const handle = Array.from(list.querySelectorAll(".drag-handle"))
+      .find((button) => button.dataset.taskId === sourceId);
+    if (handle) handle.focus();
+  }
+}
+
 function createTaskRow(task) {
   const row = document.createElement("li");
   row.className = `task-row${task.completed ? " completed" : ""}`;
+  row.dataset.taskId = task.id;
+
+  const dragHandle = document.createElement("button");
+  dragHandle.className = "drag-handle";
+  dragHandle.type = "button";
+  dragHandle.textContent = "⠿";
+  dragHandle.draggable = true;
+  dragHandle.dataset.taskId = task.id;
+  dragHandle.setAttribute("aria-label", `Reordenar "${task.title}". Use as setas para mover.`);
+  dragHandle.setAttribute("aria-keyshortcuts", "ArrowUp ArrowDown");
+  dragHandle.addEventListener("keydown", (event) => {
+    if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+
+    event.preventDefault();
+    const visibleTasks = getVisibleTasks();
+    const currentIndex = visibleTasks.findIndex((item) => item.id === task.id);
+    const targetIndex = currentIndex + (event.key === "ArrowUp" ? -1 : 1);
+    if (targetIndex < 0 || targetIndex >= visibleTasks.length) return;
+
+    reorderTask(
+      task.id,
+      visibleTasks[targetIndex].id,
+      event.key === "ArrowUp" ? "before" : "after",
+      true
+    );
+  });
+  dragHandle.addEventListener("dragstart", (event) => {
+    draggedTaskId = task.id;
+    row.classList.add("dragging");
+    if (event.dataTransfer) {
+      event.dataTransfer.setData("text/plain", task.id);
+      event.dataTransfer.effectAllowed = "move";
+    }
+  });
+  dragHandle.addEventListener("dragend", () => {
+    draggedTaskId = null;
+    list.querySelectorAll(".dragging, .drop-target").forEach((item) => {
+      item.classList.remove("dragging", "drop-target");
+    });
+  });
+
+  row.addEventListener("dragover", (event) => {
+    if (!draggedTaskId || draggedTaskId === task.id) return;
+
+    event.preventDefault();
+    row.classList.add("drop-target");
+    if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
+  });
+  row.addEventListener("dragleave", (event) => {
+    if (!event.relatedTarget || !row.contains(event.relatedTarget)) {
+      row.classList.remove("drop-target");
+    }
+  });
+  row.addEventListener("drop", (event) => {
+    event.preventDefault();
+    const sourceId = event.dataTransfer
+      ? event.dataTransfer.getData("text/plain") || draggedTaskId
+      : draggedTaskId;
+    const bounds = row.getBoundingClientRect();
+    const position = event.clientY < bounds.top + bounds.height / 2 ? "before" : "after";
+    draggedTaskId = null;
+    list.querySelectorAll(".dragging, .drop-target").forEach((item) => {
+      item.classList.remove("dragging", "drop-target");
+    });
+    if (sourceId) reorderTask(sourceId, task.id, position);
+  });
 
   const checkbox = document.createElement("input");
   checkbox.className = "task-check";
@@ -69,7 +178,7 @@ function createTaskRow(task) {
     render();
   });
 
-  row.append(checkbox, title, deleteButton);
+  row.append(dragHandle, checkbox, title, deleteButton);
   return row;
 }
 
@@ -95,11 +204,7 @@ function renderEmptyState() {
 }
 
 function render() {
-  const visibleTasks = tasks.filter((task) => {
-    if (activeFilter === "active") return !task.completed;
-    if (activeFilter === "completed") return task.completed;
-    return true;
-  });
+  const visibleTasks = getVisibleTasks();
   const pendingCount = tasks.filter((task) => !task.completed).length;
 
   list.replaceChildren();
