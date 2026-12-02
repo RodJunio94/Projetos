@@ -1,4 +1,4 @@
-import { loadTasks, saveTasks } from "./storage.js";
+const { loadTasks, saveTasks } = window.TwTodos.storage;
 
 const form = document.querySelector("#task-form");
 const input = document.querySelector("#task-input");
