@@ -5,6 +5,7 @@ Aplicação de lista de tarefas feita com HTML, CSS e JavaScript nativos. Usa Bo
 ## Funcionalidades
 
 - Adicionar e excluir tarefas.
+- Editar o texto das tarefas, salvando ou cancelando a alteração.
 - Reordenar tarefas arrastando a alça ou usando as setas do teclado com foco nela.
 - Marcar tarefas como concluídas ou pendentes.
 - Filtrar todas, pendentes ou concluídas.

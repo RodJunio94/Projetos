@@ -110,6 +110,45 @@ body {
   background: var(--accent-soft);
 }
 
+.task-row.editing .drag-handle {
+  display: none;
+}
+
+.edit-button {
+  flex: 0 0 auto;
+  padding: .4rem;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--accent);
+  font-size: .875rem;
+  font-weight: 600;
+}
+
+.edit-button:hover,
+.edit-button:focus-visible {
+  background: var(--accent-soft);
+}
+
+.edit-form {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: .5rem;
+}
+
+.edit-input {
+  min-width: 0;
+  flex: 1;
+}
+
+.edit-actions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: .35rem;
+}
+
 .drag-handle {
   width: 30px;
   height: 36px;

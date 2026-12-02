@@ -12,6 +12,7 @@ const filterButtons = document.querySelectorAll("[data-filter]");
 let activeFilter = "all";
 let storageAvailable = true;
 let draggedTaskId = null;
+let editingTaskId = null;
 let tasks = [];
 
 try {
@@ -82,16 +83,27 @@ function reorderTask(sourceId, targetId, position, restoreFocus = false) {
   }
 }
 
+function focusTaskControl(selector, taskId, selectText = false) {
+  const control = Array.from(list.querySelectorAll(selector))
+    .find((item) => item.dataset.taskId === taskId);
+  if (!control) return;
+
+  control.focus();
+  if (selectText) control.select();
+}
+
 function createTaskRow(task) {
   const row = document.createElement("li");
-  row.className = `task-row${task.completed ? " completed" : ""}`;
+  const isEditing = editingTaskId === task.id;
+  row.className = `task-row${task.completed ? " completed" : ""}${isEditing ? " editing" : ""}`;
   row.dataset.taskId = task.id;
 
   const dragHandle = document.createElement("button");
   dragHandle.className = "drag-handle";
   dragHandle.type = "button";
   dragHandle.textContent = "⠿";
-  dragHandle.draggable = true;
+  dragHandle.draggable = !isEditing;
+  dragHandle.disabled = isEditing;
   dragHandle.dataset.taskId = task.id;
   dragHandle.setAttribute("aria-label", `Reordenar "${task.title}". Use as setas para mover.`);
   dragHandle.setAttribute("aria-keyshortcuts", "ArrowUp ArrowDown");
@@ -156,6 +168,7 @@ function createTaskRow(task) {
   checkbox.className = "task-check";
   checkbox.type = "checkbox";
   checkbox.checked = task.completed;
+  checkbox.disabled = isEditing;
   checkbox.setAttribute("aria-label", `Marcar "${task.title}" como ${task.completed ? "pendente" : "concluída"}`);
   checkbox.addEventListener("change", () => {
     task.completed = checkbox.checked;
@@ -166,6 +179,18 @@ function createTaskRow(task) {
   const title = document.createElement("span");
   title.className = "task-title";
   title.textContent = task.title;
+
+  const editButton = document.createElement("button");
+  editButton.className = "edit-button";
+  editButton.type = "button";
+  editButton.textContent = "Editar";
+  editButton.setAttribute("aria-label", `Editar "${task.title}"`);
+  editButton.dataset.taskId = task.id;
+  editButton.addEventListener("click", () => {
+    editingTaskId = task.id;
+    render();
+    focusTaskControl(".edit-input", task.id, true);
+  });
 
   const deleteButton = document.createElement("button");
   deleteButton.className = "delete-button";
@@ -178,7 +203,65 @@ function createTaskRow(task) {
     render();
   });
 
-  row.append(dragHandle, checkbox, title, deleteButton);
+  row.append(dragHandle, checkbox);
+
+  if (isEditing) {
+    const editForm = document.createElement("form");
+    editForm.className = "edit-form";
+
+    const editInput = document.createElement("input");
+    editInput.className = "form-control form-control-sm edit-input";
+    editInput.type = "text";
+    editInput.value = task.title;
+    editInput.maxLength = 160;
+    editInput.required = true;
+    editInput.dataset.taskId = task.id;
+    editInput.setAttribute("aria-label", `Editar descrição de "${task.title}"`);
+    editInput.addEventListener("input", () => editInput.setCustomValidity(""));
+
+    const editActions = document.createElement("div");
+    editActions.className = "edit-actions";
+
+    const saveButton = document.createElement("button");
+    saveButton.className = "btn btn-primary btn-sm";
+    saveButton.type = "submit";
+    saveButton.textContent = "Salvar";
+
+    const cancelButton = document.createElement("button");
+    cancelButton.className = "btn btn-outline-secondary btn-sm";
+    cancelButton.type = "button";
+    cancelButton.textContent = "Cancelar";
+    cancelButton.addEventListener("click", () => {
+      editingTaskId = null;
+      render();
+      focusTaskControl(".edit-button", task.id);
+    });
+
+    editForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const updatedTitle = editInput.value.trim();
+      if (!updatedTitle) {
+        editInput.setCustomValidity("Digite uma descrição para a tarefa.");
+        editInput.reportValidity();
+        return;
+      }
+
+      const changed = updatedTitle !== task.title;
+      task.title = updatedTitle;
+      editingTaskId = null;
+      if (changed) persistTasks();
+      render();
+      focusTaskControl(".edit-button", task.id);
+    });
+
+    editActions.append(saveButton, cancelButton);
+    editForm.append(editInput, editActions);
+    row.append(editForm);
+  } else {
+    row.append(title, editButton);
+  }
+
+  row.append(deleteButton);
   return row;
 }
 
@@ -258,6 +341,7 @@ form.addEventListener("submit", (event) => {
 
 filterButtons.forEach((button) => {
   button.addEventListener("click", () => {
+    editingTaskId = null;
     selectFilter(button.dataset.filter, button);
     render();
   });
